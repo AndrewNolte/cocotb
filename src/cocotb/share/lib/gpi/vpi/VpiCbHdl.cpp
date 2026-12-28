@@ -145,7 +145,7 @@ int VpiCbHdl::remove() {
         // In Verilator some callbacks are recurring, so we *should* try to
         // remove by falling through to the code below. Other sims don't like
         // removing callbacks that have already fired.
-#ifndef VERILATOR
+#if !COCOTB_VPI_REMOVE_CB_AFTER_FIRE
         // It's already fired, we shouldn't try to vpi_remove_cb() it now.
         release_fired_handle();
         delete this;
@@ -182,7 +182,7 @@ int VpiCbHdl::run() {
 // Verilator seems to think some callbacks are recurring that Icarus and other
 // sims do not. So we remove all callbacks here after firing because Verilator
 // doesn't seem to mind (other sims do).
-#ifdef VERILATOR
+#if COCOTB_VPI_REMOVE_CB_AFTER_FIRE
     // Remove recurring callback once fired for Verilator using vpi_remove_cb
     auto err = vpi_remove_cb(get_handle<vpiHandle>());
     // LCOV_EXCL_START
@@ -271,7 +271,7 @@ int VpiValueCbHdl::run() {
 }
 
 VpiStartupCbHdl::VpiStartupCbHdl(GpiImplInterface *impl) : VpiCbHdl(impl) {
-#ifndef IUS
+#if !COCOTB_VPI_STARTUP_AFTER_ZERO_DELAY
     cb_data.reason = cbStartOfSimulation;
 #else
     vpi_time.high = (uint32_t)(0);

@@ -91,7 +91,7 @@ gpi_objtype to_gpi_objtype(int32_t vpitype, int num_elements, bool is_vector) {
         case vpiBitSelect:
         case vpiPackedArrayNet:
             if (is_vector || num_elements > 1) {
-#ifdef GHDL
+#if COCOTB_VPI_PACKED_AS_LOGIC_ARRAY
                 // GHDL is a VHDL simulator - VHDL doesn't distinguish
                 // packed/unpacked
                 return GPI_LOGIC_ARRAY;
@@ -160,13 +160,6 @@ gpi_objtype to_gpi_objtype(int32_t vpitype, int num_elements, bool is_vector) {
 static gpi_objtype const_type_to_gpi_objtype(int32_t const_type) {
     // Most simulators only return vpiDecConst or vpiBinaryConst
     switch (const_type) {
-#ifdef IUS
-        case vpiUndefined:
-            LOG_WARN(
-                "VPI: Xcelium reports undefined parameters as vpiUndefined, "
-                "guessing this is a logic vector");
-            return GPI_LOGIC_ARRAY;
-#endif
         case vpiDecConst:
         case vpiBinaryConst:
         case vpiOctConst:
@@ -192,8 +185,8 @@ static gpi_objtype const_type_to_gpi_objtype(int32_t const_type) {
 // the array's packed ranges to it. A plain packed struct or union has no
 // packed range of its own (IEEE 1800-2023 37.16 and 37.17), so an object
 // whose outermost range counts fewer elements than it has bits is an array.
-static bool vcs_is_packed_array(vpiHandle hdl) {
-#ifndef VCS
+static bool is_packed_array_of_aggregates(vpiHandle hdl) {
+#if !COCOTB_VPI_BUG_PACKED_AGGREGATE_RANGES
     (void)hdl;
     return false;
 #else
@@ -226,13 +219,13 @@ static gpi_objtype packed_type_to_gpi_objtype(int32_t type, vpiHandle hdl) {
             return GPI_PACKED_ARRAY;
         case vpiStructVar:
         case vpiStructNet:
-            if (vcs_is_packed_array(hdl)) {
+            if (is_packed_array_of_aggregates(hdl)) {
                 return GPI_PACKED_ARRAY;
             }
             return GPI_PACKED_STRUCT;
         case vpiUnionVar:
         case vpiUnionNet:
-            if (vcs_is_packed_array(hdl)) {
+            if (is_packed_array_of_aggregates(hdl)) {
                 return GPI_PACKED_ARRAY;
             }
             return GPI_PACKED_UNION;
@@ -392,7 +385,7 @@ GpiObjHdl *VpiImpl::create_gpi_obj_from_handle(vpiHandle new_hdl,
         case vpiInterconnectNet: {
             const auto is_vector = vpi_get(vpiVector, new_hdl);
             PLI_INT32 num_elements;
-#ifdef MODELSIM
+#if COCOTB_VPI_BUG_INTEGER_WIDTH
             // Questa defines the vpiSize of all of scalar types as 1.
             switch (type) {
                 case vpiByteNet:
@@ -608,7 +601,7 @@ GpiObjHdl *VpiImpl::get_child_by_name(const std::string &name,
         vpi_handle_by_name(const_cast<char *>(lookup_name.c_str()), NULL);
     bool owns_handle = true;
 
-#ifdef IUS
+#if COCOTB_VPI_BUG_INVALID_GENERATE_SCOPE
     if (new_hdl != NULL && vpi_get(vpiType, new_hdl) == vpiGenScope) {
         // verify that this xcelium scope is valid, or else we segfault on the
         // invalid scope. Xcelium only returns vpiGenScope, no vpiGenScopeArray
@@ -648,7 +641,7 @@ GpiObjHdl *VpiImpl::get_child_by_name(const std::string &name,
 #endif
 
 // Xcelium will segfault on a scope that doesn't exist
-#ifndef IUS
+#if !COCOTB_VPI_BUG_INVALID_GENERATE_SCOPE
     /* Some simulators do not support vpiGenScopeArray, only vpiGenScope:
      * - Icarus Verilog
      * - Verilator
@@ -884,7 +877,7 @@ GpiObjHdl *VpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
     }
 
     gpi_objtype packed_kind_hint = GPI_UNKNOWN;
-#ifdef VCS
+#if COCOTB_VPI_BUG_PACKED_AGGREGATE_RANGES
     // VCS reports an element of a packed array of structs or unions with
     // the array's packed ranges, so the element handle alone looks like a
     // smaller array. VCS only returns handles for whole elements of a packed
@@ -1099,7 +1092,7 @@ GpiCbHdl *VpiImpl::register_end_of_sim_time_callback(int (*cb_func)(void *),
 }
 
 void VpiImpl::sim_end() {
-#ifdef ICARUS
+#if COCOTB_VPI_BUG_VOID_CONTROL
     // Must skip checking return value on Icarus because their version of
     // vpi_control() returns void for some reason.
     vpi_control(vpiFinish, vpiDiagTimeLoc);

@@ -14,6 +14,7 @@
 
 #include "../gpi_priv.hpp"
 #include "../logging.hpp"
+#include "../simulator_features.h"
 #include "_vendor/vhpi/vhpi_user.h"
 
 #ifdef COCOTBVHPI_EXPORTS
@@ -23,7 +24,7 @@
 #endif
 
 // Define Index separator
-#ifdef ALDEC
+#if COCOTB_VHPI_DOUBLE_UNDERSCORE_GENERATE_INDEX
 // Aldec
 #define GEN_IDX_SEP_LHS "__"
 #define GEN_IDX_SEP_RHS ""

@@ -285,6 +285,8 @@ if(UNIX)
     add_vpi_library(VCS VCS)
     add_vpi_library(VERILATOR VERILATOR)
     add_vpi_library(DSim DSim)
+    # No simulator define: every flag in simulator_features.csv is disabled.
+    add_vpi_library(GENERIC "")
 endif()
 
 set(NVC_EXTRA_LIBS "")
@@ -346,7 +348,7 @@ if(SKBUILD AND NOT SKBUILD_STATE STREQUAL "editable")
     if(UNIX)
         list(APPEND SIM_TARGETS
             gpi_impl_ius_vpi gpi_impl_ius_vhpi gpi_impl_vcs_vpi
-            gpi_impl_verilator_vpi gpi_impl_dsim_vpi)
+            gpi_impl_verilator_vpi gpi_impl_dsim_vpi gpi_impl_generic_vpi)
     endif()
 
     install(TARGETS ${SIM_TARGETS} DESTINATION cocotb/libs OPTIONAL)

@@ -15,7 +15,7 @@
 #include "_vendor/vhpi/vhpi_user.h"
 #include "vhpi_user_ext.h"
 
-#ifdef NVC
+#if COCOTB_VHPI_CASE_INSENSITIVE_NAMES
 #include <algorithm>
 #endif
 
@@ -151,7 +151,7 @@ int VhpiImpl::get_simulator_args(int *argc, char const *const **argv) {
 }
 
 static void release_prefix_handle(vhpiHandleT hdl) {
-#ifdef ALDEC
+#if COCOTB_VHPI_RETAIN_PREFIX_HANDLE
     // Releasing handles obtained through vhpiPrefix corrupts handles that are
     // still in use in Riviera-PRO (objects are discovered with garbage names
     // and the simulator crashes on exit), so leak them instead.
@@ -309,7 +309,7 @@ bool is_enum_boolean(vhpiHandleT hdl) {
 }
 
 static bool compare_names(const std::string &a, const std::string &b) {
-#ifdef NVC
+#if COCOTB_VHPI_CASE_INSENSITIVE_NAMES
     /* NVC does not properly implement the CaseName property and returns
        Names instead (nickg/nvc#723). */
     return a.size() == b.size() &&
@@ -557,7 +557,7 @@ static std::string fully_qualified_name(const std::string &name,
     } else {
         fq_name += "." + name;
     }
-#ifdef NVC
+#if COCOTB_VHPI_CASE_INSENSITIVE_NAMES
     /* Convert to a canonical form to avoid problems with case insensitivity. */
     std::transform(fq_name.begin(), fq_name.end(), fq_name.begin(), ::toupper);
 #endif
@@ -785,7 +785,7 @@ GpiObjHdl *VhpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
             indices.push_back(index);
 
             if (indices.size() == num_dim) {
-#ifdef IUS
+#if COCOTB_VHPI_UNCONSTRAINED_BOUND_SENTINEL
                 /* IUS/Xcelium does not appear to set the vhpiIsUnconstrainedP
                  * property.  IUS Docs say it will return -1 if unconstrained,
                  * but with vhpiIntT being unsigned, the value returned is
@@ -816,7 +816,7 @@ GpiObjHdl *VhpiImpl::get_child_by_index(int32_t index, GpiObjHdl *parent) {
 
                 if (it != NULL) {
                     while ((constraint = vhpi_scan(it)) != NULL) {
-#ifdef IUS
+#if COCOTB_VHPI_UNCONSTRAINED_BOUND_SENTINEL
                         vhpiIntT l_rng = vhpi_get(vhpiLeftBoundP, constraint);
                         vhpiIntT r_rng = vhpi_get(vhpiRightBoundP, constraint);
                         if (l_rng == UNCONSTRAINED || r_rng == UNCONSTRAINED) {

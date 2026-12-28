@@ -91,7 +91,7 @@ int VpiArrayObjHdl::initialise(const std::string &name,
         vpiHandle rangeHdl = vpi_scan(iter);
 
 // Questa and VCS vpiRange iter always starts from the first index of the array.
-#if defined(MODELSIM) || defined(VCS)
+#if COCOTB_VPI_PSEUDO_RANGE_FROM_DECLARATION
         for (int i = 0; rangeHdl != NULL && i < range_idx; ++i) {
             vpi_free_object(rangeHdl);
             rangeHdl = vpi_scan(iter);

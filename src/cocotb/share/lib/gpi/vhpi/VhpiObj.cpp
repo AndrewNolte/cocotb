@@ -27,7 +27,7 @@ VhpiObjHdl::~VhpiObjHdl() {
 
 bool get_range(vhpiHandleT hdl, vhpiIntT dim, int *left, int *right,
                gpi_range_dir *dir) {
-#ifdef IUS
+#if COCOTB_VHPI_UNCONSTRAINED_BOUND_SENTINEL
     /* IUS/Xcelium does not appear to set the vhpiIsUnconstrainedP property. IUS
      * Docs say will return -1 if unconstrained, but with vhpiIntT being
      * unsigned, the value returned is below.
@@ -60,7 +60,7 @@ bool get_range(vhpiHandleT hdl, vhpiIntT dim, int *left, int *right,
                     vhpiIntT l_rng = vhpi_get(vhpiLeftBoundP, constraint);
                     vhpiIntT r_rng = vhpi_get(vhpiRightBoundP, constraint);
                     DEFER(vhpi_release_handle(constraint));
-#ifdef IUS
+#if COCOTB_VHPI_UNCONSTRAINED_BOUND_SENTINEL
                     if (l_rng != UNCONSTRAINED && r_rng != UNCONSTRAINED) {
 #else
                     if (!vhpi_get(vhpiIsUnconstrainedP, constraint)) {
@@ -68,7 +68,7 @@ bool get_range(vhpiHandleT hdl, vhpiIntT dim, int *left, int *right,
                         error = false;
                         *left = static_cast<int>(l_rng);
                         *right = static_cast<int>(r_rng);
-#ifdef MODELSIM
+#if COCOTB_VHPI_RANGE_DIRECTION_FROM_BOUNDS
                         /* Issue #4236: Questa's VHPI sets vhpiIsUpP incorrectly
                          * so we must rely on the values of `left` and `right`
                          * to infer direction.
@@ -113,7 +113,7 @@ bool get_range(vhpiHandleT hdl, vhpiIntT dim, int *left, int *right,
                                 vhpi_get(vhpiLeftBoundP, constraint));
                             *right = static_cast<int>(
                                 vhpi_get(vhpiRightBoundP, constraint));
-#ifdef MODELSIM
+#if COCOTB_VHPI_RANGE_DIRECTION_FROM_BOUNDS
                             /* Issue #4236: See above */
                             if (*left < *right) {
 #else

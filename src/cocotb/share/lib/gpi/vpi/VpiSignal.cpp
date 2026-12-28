@@ -206,7 +206,7 @@ int VpiSignalObjHdl::set_signal_value(s_vpi_value value_s,
 
     switch (action) {
         case GPI_DEPOSIT:
-#if defined(MODELSIM) || defined(IUS)
+#if COCOTB_VPI_IMMEDIATE_STRING_DEPOSIT
             // Xcelium and Questa do not like setting string variables using
             // vpiInertialDelay.
             if (vpiStringVar ==

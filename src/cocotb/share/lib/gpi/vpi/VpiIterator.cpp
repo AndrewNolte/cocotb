@@ -48,7 +48,7 @@ decltype(VpiIterator::iterate_over) VpiIterator::iterate_over = [] {
 
     std::vector<int32_t> struct_options = {
         vpiNet,
-#ifndef IUS
+#if !COCOTB_VPI_SKIP_STRUCT_NET_ARRAYS
         vpiNetArray,
 #endif
         vpiReg,       vpiRegArray,       vpiMemory, vpiParameter,
