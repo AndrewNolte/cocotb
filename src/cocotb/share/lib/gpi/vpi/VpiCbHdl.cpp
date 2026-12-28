@@ -83,13 +83,14 @@ int32_t handle_vpi_callback(p_cb_data cb_data) {
         reacting = true;
         ret = handle_vpi_callback_(cb_hdl, is_shutdown_cb);
         while (!cb_queue.empty()) {
-            handle_vpi_callback_(cb_queue.front(), is_shutdown_cb);
+            VpiCbHdl *next = cb_queue.front();
+            cb_queue.pop_front();
+            handle_vpi_callback_(next, is_shutdown_cb);
             if (is_shutdown_cb) {
                 // If the callback was a shutdown callback, we need to stop
                 // processing the queue because the simulator is shutting down.
                 break;
             }
-            cb_queue.pop_front();
         }
         reacting = false;
     }
@@ -111,6 +112,13 @@ VpiCbHdl::VpiCbHdl(GpiImplInterface *impl) : GpiCbHdlBase(impl) {
     cb_data.value = NULL;
     cb_data.index = 0;
     cb_data.user_data = (char *)this;
+}
+
+VpiCbHdl::~VpiCbHdl() {
+#ifndef VPI_NO_QUEUE_SETIMMEDIATE_CALLBACKS
+    cb_queue.erase(std::remove(cb_queue.begin(), cb_queue.end(), this),
+                   cb_queue.end());
+#endif
 }
 
 int VpiCbHdl::arm() {

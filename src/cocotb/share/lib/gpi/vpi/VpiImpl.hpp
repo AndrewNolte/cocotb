@@ -79,6 +79,8 @@ int get_range_bounds(vpiHandle obj, int &left, int &right);
 class VpiCbHdl : public GpiCbHdlBase {
   public:
     VpiCbHdl(GpiImplInterface *impl);
+    // Remove queued invocations before the callback object is destroyed.
+    ~VpiCbHdl() override;
 
     int arm() override;
     int remove() override;

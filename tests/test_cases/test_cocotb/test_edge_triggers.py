@@ -22,6 +22,7 @@ from common import assert_takes
 import cocotb
 from cocotb import simulator
 from cocotb.clock import Clock
+from cocotb.handle import Immediate
 from cocotb.triggers import (
     ClockCycles,
     FallingEdge,
@@ -488,3 +489,29 @@ async def test_callback_registration_failure_raises_runtime_error(dut):
         pytest.raises(RuntimeError, match="Unable set up .* Trigger"),
     ):
         await trigger
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ns")
+async def test_multiple_immediate_writes_with_pending_edge(dut) -> None:
+    """Test that one trigger survives several value changes in one time step.
+
+    Some simulators notify the same callback once per immediate write. The first
+    notification destroys the callback, so the others must be dropped.
+    """
+    dut.clk.value = 0
+    await Timer(1, "ns")
+
+    async def wait_for_change() -> None:
+        await ValueChange(dut.clk)
+
+    for _ in range(10):
+        task = cocotb.start_soon(wait_for_change())
+        await Timer(1, "ns")
+        # End on a new value for simulators that only report the final one.
+        for value in (1, 0, 1):
+            dut.clk.value = Immediate(value)
+        await Timer(1, "ns")
+        assert task.done()
+
+        dut.clk.value = 0
+        await Timer(1, "ns")
